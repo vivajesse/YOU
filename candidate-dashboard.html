@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Candidate Dashboard - Online Exam</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #eef2f7;
+        margin: 0;
+        padding: 20px;
+      }
+      .container {
+        max-width: 700px;
+        margin: auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        text-align: center;
+      }
+      .question {
+        margin: 15px 0;
+      }
+      .options label {
+        display: block;
+        margin: 5px 0;
+      }
+      .btn {
+        padding: 10px 15px;
+        margin: 10px 5px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .next-btn {
+        background: #007bff;
+        color: white;
+      }
+      .submit-btn {
+        background: #28a745;
+        color: white;
+      }
+      .timer {
+        font-size: 18px;
+        color: red;
+        text-align: right;
+      }
+      #scoreSection {
+        text-align: center;
+        font-size: 20px;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Candidate Dashboard</h1>
+      <div>
+        <label>Enter Name: <input type="text" id="candidateName" /></label>
+        <button onclick="startExam()">Start Exam</button>
+      </div>
+
+      <div id="examSection" style="display: none">
+        <div class="timer">Time left: <span id="time">60</span>s</div>
+        <div id="questions"></div>
+        <button class="btn next-btn" id="nextBtn" onclick="nextQuestions()">
+          Next
+        </button>
+        <button
+          class="btn submit-btn"
+          id="submitBtn"
+          onclick="submitExam()"
+          style="display: none"
+        >
+          Submit Exam
+        </button>
+      </div>
+
+      <div id="scoreSection"></div>
+    </div>
+
+    <script>
+      let questions = JSON.parse(localStorage.getItem("examQuestions")) || [];
+      let currentIndex = 0;
+      let timer;
+      let timeLeft = 60;
+      let candidateName = "";
+
+      function startExam() {
+        candidateName = document.getElementById("candidateName").value;
+        if (!candidateName) return alert("Enter your name!");
+        if (questions.length !== 8)
+          return alert("Questions not set by Admin yet!");
+
+        document.getElementById("examSection").style.display = "block";
+        renderQuestions();
+        startTimer();
+      }
+
+      function renderQuestions() {
+        let qDiv = document.getElementById("questions");
+        qDiv.innerHTML = "";
+        let end = Math.min(currentIndex + 2, questions.length);
+        for (let i = currentIndex; i < end; i++) {
+          let q = questions[i];
+          let html = `<div class='question'>
+          <p><b>Q${i + 1}. ${q.question}</b></p>
+          <div class='options'>
+            <label><input type="radio" name="q${i}" value="A"> ${
+            q.options.a
+          }</label>
+            <label><input type="radio" name="q${i}" value="B"> ${
+            q.options.b
+          }</label>
+            <label><input type="radio" name="q${i}" value="C"> ${
+            q.options.c
+          }</label>
+            <label><input type="radio" name="q${i}" value="D"> ${
+            q.options.d
+          }</label>
+          </div>
+        </div>`;
+          qDiv.innerHTML += html;
+        }
+
+        // Show Submit on last page
+        if (currentIndex >= questions.length - 2) {
+          document.getElementById("nextBtn").style.display = "none";
+          document.getElementById("submitBtn").style.display = "inline-block";
+        } else {
+          document.getElementById("nextBtn").style.display = "inline-block";
+          document.getElementById("submitBtn").style.display = "none";
+        }
+      }
+
+      function nextQuestions() {
+        currentIndex += 2;
+        renderQuestions();
+      }
+
+      function startTimer() {
+        timer = setInterval(() => {
+          timeLeft--;
+          document.getElementById("time").innerText = timeLeft;
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+            submitExam();
+          }
+        }, 1000);
+      }
+
+      function submitExam() {
+        clearInterval(timer);
+        let score = 0;
+        questions.forEach((q, index) => {
+          let selected = document.querySelector(
+            `input[name="q${index}"]:checked`
+          );
+          if (selected && selected.value === q.answer) score++;
+        });
+        document.getElementById(
+          "scoreSection"
+        ).innerHTML = `Your Score: ${score}/8`;
+
+        // Save score
+        let scores = JSON.parse(localStorage.getItem("scores")) || [];
+        scores.push({ name: candidateName, score });
+        localStorage.setItem("scores", JSON.stringify(scores));
+
+        document.getElementById("examSection").style.display = "none";
+      }
+    </script>
+  </body>
+</html>
